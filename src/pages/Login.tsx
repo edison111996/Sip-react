@@ -1,39 +1,44 @@
-import React, { useState } from 'react'
-import { useAuth } from '../context/AuthContext'
+/**
+ * Login Component - Solo presentación (UI)
+ * 
+ * Este componente se enfoca únicamente en renderizar la interfaz.
+ * Toda la lógica está encapsulada en el custom hook useLogin.
+ * 
+ * ARQUITECTURA:
+ * - Login.tsx (este archivo): Solo UI/presentación
+ * - useLogin.ts: Lógica de estado, validación y eventos
+ * - authService.ts: Lógica de comunicación con API
+ * - validators.ts: Funciones de validación reutilizables
+ */
+
+import React from 'react'
+import { ToastContainer } from '../components/ui/Toast'
+import { useLogin } from '../hooks/useLogin'
 
 const Login: React.FC = () => {
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  // Usamos error e isLoading del contexto global
-  const { login, isLoading, error, clearError } = useAuth()
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    clearError();
-    await login(username, password);
-  }
-
-  // Limpiar error al cambiar usuario/contraseña
-  React.useEffect(() => {
-    clearError();
-    // eslint-disable-next-line
-  }, [username, password]);
+  // Toda la lógica viene del custom hook
+  const {
+    formState,
+    handleUsernameChange,
+    handlePasswordChange,
+    handleSubmit,
+    toasts,
+    removeToast,
+  } = useLogin()
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      {/* Contenedor de Toasts - Muestra las notificaciones */}
+      <ToastContainer toasts={toasts} onRemove={removeToast} />
+      
       <div className="max-w-md w-full space-y-8">
         <div className="bg-white shadow-md rounded-lg px-8 py-8">
           <h2 className="text-2xl font-bold text-center text-gray-900 mb-6">
             Iniciar Sesión
           </h2>
-          
-              {error && (
-                <div className="mb-4 bg-red-500 text-white p-3 rounded-md text-center">
-                  {error}
-                </div>
-              )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* CAMPO DE USUARIO */}
             <div>
               <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">
                 Nombre de Usuario
@@ -41,15 +46,22 @@ const Login: React.FC = () => {
               <input
                 type="text"
                 id="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                value={formState.username}
+                onChange={(e) => handleUsernameChange(e.target.value)}
                 required
-                disabled={isLoading}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                disabled={formState.isSubmitting}
+                className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed ${
+                  formState.usernameError ? 'border-red-500' : 'border-gray-300'
+                }`}
                 placeholder="tu_usuario"
               />
+              {/* Mensaje de error del username */}
+              {formState.usernameError && (
+                <p className="mt-1 text-sm text-red-600">{formState.usernameError}</p>
+              )}
             </div>
 
+            {/* CAMPO DE CONTRASEÑA */}
             <div>
               <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
                 Contraseña
@@ -57,21 +69,28 @@ const Login: React.FC = () => {
               <input
                 type="password"
                 id="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                value={formState.password}
+                onChange={(e) => handlePasswordChange(e.target.value)}
                 required
-                disabled={isLoading}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                disabled={formState.isSubmitting}
+                className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed ${
+                  formState.passwordError ? 'border-red-500' : 'border-gray-300'
+                }`}
                 placeholder="••••••••"
               />
+              {/* Mensaje de error de la contraseña */}
+              {formState.passwordError && (
+                <p className="mt-1 text-sm text-red-600">{formState.passwordError}</p>
+              )}
             </div>
 
+            {/* BOTÓN DE SUBMIT */}
             <button 
               type="submit" 
-              disabled={isLoading || !username || !password}
+              disabled={formState.isSubmitting || !formState.username || !formState.password}
               className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors duration-200"
             >
-              {isLoading ? (
+              {formState.isSubmitting ? (
                 <div className="flex items-center">
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
                   Iniciando sesión...
