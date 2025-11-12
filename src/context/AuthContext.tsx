@@ -112,11 +112,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let isMounted = true;
 
     const checkSession = async () => {
-      // No restauramos token desde storage por seguridad. Intentamos refresh
+      console.log("🔍 Verificando sesión existente...");
+      
+      // Intentamos refresh con la cookie HttpOnly
       const success = await refreshToken();
       
       if (isMounted) {
-        console.log(success ? "✅ Sesión restaurada" : "ℹ️ No hay sesión");
+        if (success) {
+          console.log("✅ Sesión restaurada exitosamente");
+        } else {
+          console.log("ℹ️ No hay sesión activa");
+        }
         setIsLoading(false);
       }
     };
@@ -126,7 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [refreshToken]); // ✅ Agregada dependencia
 
   // Auto-refresh antes de expirar
   useEffect(() => {
@@ -176,7 +182,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || "Error al iniciar sesión");
+        // Mensajes específicos según el código de respuesta
+        let errorMessage = "Error al iniciar sesión";
+        
+        switch (response.status) {
+          case 400:
+            errorMessage = data.message || "Datos de inicio de sesión inválidos";
+            break;
+          case 401:
+            errorMessage = "Usuario o contraseña incorrectos";
+            break;
+          case 404:
+            errorMessage = "Usuario no encontrado";
+            break;
+          case 500:
+            errorMessage = "Error del servidor. Intenta más tarde";
+            break;
+          default:
+            errorMessage = data.message || "Error desconocido";
+        }
+        
+        throw new Error(errorMessage);
       }
 
       if (setAuthData(data.accessToken)) {
@@ -186,7 +212,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       return false;
     } catch (err: any) {
-      setError(err.message || "Error de red");
+      // Si es un error de red (sin respuesta del servidor)
+      const errorMessage = err.message || "Error de conexión. Verifica tu red";
+      setError(errorMessage);
       return false;
     } finally {
       setIsLoading(false);
